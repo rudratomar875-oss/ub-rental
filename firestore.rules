@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "infoubrental@gmail.com" ||
+        request.auth.token.email == "rudratomar875@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin")
+      );
+    }
+
+    // --- Default Deny ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Vehicles ---
+    match /vehicles/{vehicleId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- Bookings ---
+    match /bookings/{bookingId} {
+      function isValidBooking(data) {
+        return data.vehicleId is string &&
+               data.customerDetails.name is string && data.customerDetails.name.size() <= 100 &&
+               data.bookingDetails.type in ["daily", "weekly", "custom"] &&
+               data.payment.amount is number &&
+               data.status in ["pending", "confirmed", "cancelled", "completed"];
+      }
+
+      function isBookingOwner(data) {
+        return isSignedIn() && data.customerId == request.auth.uid;
+      }
+
+      allow read: if true;
+      allow list: if true;
+      
+      allow create: if isSignedIn() && isBookingOwner(incoming()) && isValidBooking(incoming()) && 
+                    incoming().status == "pending" &&
+                    exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (isBookingOwner(existing()) && incoming().status == "cancelled" && existing().status == "pending" && 
+         incoming().diff(existing()).affectedKeys().hasOnly(['status']))
+      );
+      
+      allow delete: if isAdmin();
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.email is string && data.role in ["customer", "admin"];
+      }
+
+      allow list: if isAdmin();
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow create: if isSignedIn() && isOwner(userId) && 
+                    (incoming().role == "customer" || (incoming().role == "admin" && (request.auth.token.email == "infoubrental@gmail.com" || request.auth.token.email == "rudratomar875@gmail.com")));
+      allow update: if isAdmin() || (isSignedIn() && isOwner(userId) && incoming().role == existing().role && isValidUser(incoming()));
+    }
+
+    // --- Reviews ---
+    match /reviews/{reviewId} {
+      function isValidReview(data) {
+        return data.vehicleId is string &&
+               data.customerId == request.auth.uid &&
+               data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+               data.comment is string && data.comment.size() <= 1000;
+      }
+
+      allow read: if true;
+      allow create: if isSignedIn() && isValidReview(incoming());
+      allow update: if isOwner(existing().customerId) && isValidReview(incoming());
+      allow delete: if isOwner(existing().customerId) || isAdmin();
+    }
+    
+    // --- Settings ---
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- Admins Collection (for explicit admin list) ---
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (isOwner(adminId) || isAdmin());
+      allow write: if false;
+    }
+  }
+}

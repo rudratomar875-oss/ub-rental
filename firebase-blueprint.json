@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A rental vehicle in the fleet",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "image": { "type": "string" },
+        "priceDaily": { "type": "number" },
+        "priceWeekly": { "type": "number" },
+        "category": { "type": "string" },
+        "availabilityStatus": { "type": "string", "enum": ["available", "unavailable", "servicing"] },
+        "bookedUntil": { "type": "string", "format": "date-time" },
+        "description": { "type": "string" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "fuelType": { "type": "string" },
+        "transmission": { "type": "string" },
+        "seatingCapacity": { "type": "number" },
+        "securityDeposit": { "type": "number" },
+        "kmLimit": { "type": "number" },
+        "extraKmCharges": { "type": "number" },
+        "extraTimeCharges": { "type": "number" },
+        "includedItems": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "image", "priceDaily", "priceWeekly", "availabilityStatus", "fuelType", "transmission", "seatingCapacity"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A vehicle rental booking",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "customerDetails": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "phone": { "type": "string" },
+            "email": { "type": "string" },
+            "city": { "type": "string" },
+            "state": { "type": "string" },
+            "destination": { "type": "string" }
+          }
+        },
+        "documents": {
+          "type": "object",
+          "properties": {
+            "aadhaarNumber": { "type": "string" },
+            "aadhaarFrontUrl": { "type": "string" },
+            "aadhaarBackUrl": { "type": "string" },
+            "licenseNumber": { "type": "string" },
+            "licenseFrontUrl": { "type": "string" },
+            "licenseBackUrl": { "type": "string" },
+            "selfieUrl": { "type": "string" }
+          }
+        },
+        "bookingDetails": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "enum": ["daily", "weekly"] },
+            "pickupDate": { "type": "string" },
+            "pickupTime": { "type": "string" },
+            "dropDate": { "type": "string" },
+            "dropTime": { "type": "string" }
+          }
+        },
+        "payment": {
+          "type": "object",
+          "properties": {
+            "amount": { "type": "number" },
+            "status": { "type": "string", "enum": ["pending", "verified", "partially_paid", "fully_paid", "rejected"] },
+            "screenshotUrl": { "type": "string" },
+            "utr": { "type": "string" },
+            "appUsed": { "type": "string" },
+            "paymentType": { "type": "string", "enum": ["full", "part", "custom"] }
+          }
+        },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled", "completed"] },
+        "totalAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "vehicleId", "customerDetails", "bookingDetails", "payment", "status", "totalAmount"]
+    },
+    "User": {
+      "title": "User",
+      "description": "A user of the application",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "name": { "type": "string" },
+        "phone": { "type": "string" }
+      },
+      "required": ["email", "role"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A customer review for a vehicle",
+      "type": "object",
+      "properties": {
+        "vehicleId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["vehicleId", "customerId", "rating", "comment", "createdAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Global operational parameters for the rental system",
+      "type": "object",
+      "properties": {
+        "bookingStartTime": { "type": "string" },
+        "bookingEndTime": { "type": "string" },
+        "minBookingHours": { "type": "number" },
+        "maxBookingDays": { "type": "number" },
+        "allowSameDayBooking": { "type": "boolean" }
+      },
+      "required": ["bookingStartTime", "bookingEndTime", "minBookingHours", "maxBookingDays", "allowSameDayBooking"]
+    }
+  },
+  "firestore": {
+    "vehicles": {
+      "schema": "Vehicle",
+      "description": "Collection of all rental vehicles"
+    },
+    "bookings": {
+      "schema": "Booking",
+      "description": "Collection of all vehicle bookings"
+    },
+    "users": {
+      "schema": "User",
+      "description": "Collection of user profiles"
+    },
+    "reviews": {
+      "schema": "Review",
+      "description": "Collection of vehicle reviews"
+    },
+    "settings": {
+      "schema": "SystemSettings",
+      "description": "Collection of global application settings"
+    }
+  }
+}
