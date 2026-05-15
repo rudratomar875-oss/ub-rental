@@ -4,10 +4,21 @@ body {
   background: #050816;
   color: white;
   font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
 }
 
 .glass {
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+input, select {
+  color: white;
+  background-color: #1a1a1a;
+}
+
+input::placeholder {
+  color: #888;
 }
